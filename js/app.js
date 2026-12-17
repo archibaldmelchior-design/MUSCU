@@ -156,7 +156,7 @@ V.session=()=>{
    ${k===0&&nd===0&&x.inc>0?`<div class="mut sm" style="margin-top:6px">Échauffe-toi d’abord : 8 reps à ~50 %, puis 4 reps à ~75 %.</div>`:''}
    <div class="set h"><span>#</span><span>Précédent</span><span>${x.inc===0?'Lest':'kg'}</span><span>${x.cardio?'min':'Reps'}</span><span></span></div>
    ${e.sets.map((s,j)=>{const p=lp&&lp.sets[j];return`<div class="set ${s.done?'done':''}"><span class="n">${j+1}</span><span class="prev">${p?(p.kg!==''?kgf(p.kg)+'×':'')+p.reps:'—'}</span>
-    <input inputmode="text" placeholder="${x.inc===0?'—':'kg'}" value="${kgf(s.kg)}" onchange="upd(${k},${j},'kg',this.value)">
+    <input inputmode="${/assistance/.test(x.c[0])?'text':'decimal'}" placeholder="${x.inc===0?'—':'kg'}" value="${kgf(s.kg)}" onchange="upd(${k},${j},'kg',this.value)">
     <input id="r${k}_${j}" inputmode="numeric" placeholder="${e.lo}–${e.hi}" value="${esc(s.reps)}" onchange="upd(${k},${j},'reps',this.value)">
     <button class="chk ${s.done?'on':''}" onclick="toggle(${k},${j})">✓</button></div>`}).join('')}
    <div class="row" style="margin-top:10px"><button class="btn s" onclick="addSet(${k})">+ Série</button><button class="btn s ghost" onclick="delSet(${k})">− Série</button></div>
