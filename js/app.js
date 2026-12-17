@@ -134,9 +134,13 @@ function finish(){
 const V={};
 V.home=()=>{
  const i=st.next,s=S[i],wk=sessionsThisWeek(),ws=weekStart(Date.now()),days=['L','M','M','J','V','S','D'];
- const doneDays=new Set(st.log.map(l=>dayKey(l.t0||l.date))),last=st.log[st.log.length-1];
+ const doneDays=new Set(st.log.map(l=>dayKey(l.t0||l.date))),bDays=new Set((st.blog||[]).map(l=>dayKey(l.t0))),last=st.log[st.log.length-1];
  const h=new Date().getHours(),hello=h<5?'Bonne nuit':h<12?'Bonjour':h<18?'Bon après-midi':'Bonsoir';
- return{title:'',body:`<div class="big">${hello} 👊</div><div class="sub">${new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</div>
+ const seg=`<div class="seg"><button class="${st.mode!=='boxe'?'on':''}" onclick="st.mode='muscu';save();render()">Muscu</button><button class="${st.mode==='boxe'?'on':''}" onclick="st.mode='boxe';save();render()">Boxe</button></div>`;
+ const bban=typeof BR!=='undefined'&&BR?`<div class="card hero tap" onclick="go('bsess')"><div class="row sp"><div><div class="tag y">Boxe en cours</div><h3 style="margin:6px 0 2px">${esc(BR.free?'Minuteur':BS[BR.si].n)}</h3></div><span class="btn acc s">Reprendre</span></div></div>`:'';
+ const head=`<div class="big">${hello} ${st.mode==='boxe'?'🥊':'👊'}</div><div class="sub">${new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</div>${seg}${bban}`;
+ if(st.mode==='boxe')return{title:'',body:head+V.boxe()};
+ return{title:'',body:head+`
  ${st.cur?`<div class="card hero tap" onclick="go('session')"><div class="row sp"><div><div class="tag y">En cours</div><h3 style="margin:6px 0 2px">${esc(S[st.cur.si].n)}</h3><div class="mut">Commencée il y a ${Math.round((Date.now()-st.cur.t0)/60000)} min</div></div><span class="btn acc s">Reprendre</span></div></div>`:''}
  <div class="card ${st.cur?'':'hero'} tap" onclick="go('preview',${i})">
   <div class="mut sm">PROCHAINE SÉANCE</div><h2 style="all:unset;display:block;font-family:var(--d);text-transform:uppercase;font-size:38px;font-weight:700;margin:2px 0;text-shadow:var(--glow)">${esc(s.n)}</h2>
@@ -145,7 +149,7 @@ V.home=()=>{
   <div class="mut sm">${s.it.length} exercices · ~${estMin(s)} min</div><div class="row" style="margin-top:10px"><button class="btn ghost" style="flex:1" onclick="event.stopPropagation();go('preview',${i})">Aperçu</button><button class="btn acc" style="flex:2" onclick="event.stopPropagation();askStart(${i})">▶ Go</button></div>
  </div>
  <div class="card"><div class="row sp" style="margin-bottom:8px"><b>Cette semaine</b><span class="${wk.length>=st.goal?'pr':'mut'}">${wk.length} / ${st.goal} séances</span></div>
-  <div class="week">${days.map((d,k)=>{const t=ws+k*864e5,key=dayKey(t);return`<div><div class="d">${d}</div><div class="c ${doneDays.has(key)?'on':''} ${key===today()?'today':''}">${new Date(t).getDate()}</div></div>`}).join('')}</div></div>
+  <div class="week">${days.map((d,k)=>{const t=ws+k*864e5,key=dayKey(t);return`<div><div class="d">${d}</div><div class="c ${doneDays.has(key)?'on':''} ${bDays.has(key)?'bxd':''} ${key===today()?'today':''}">${new Date(t).getDate()}</div></div>`}).join('')}</div></div>
  ${last?`<div class="card tap" onclick="go('logd',${st.log.length-1})"><div class="row sp"><div><div class="mut sm">DERNIÈRE SÉANCE</div><b>${esc(S[last.si].n)}</b> <span class="mut">· ${fdate(last.t0||last.date)} · ${last.min} min</span></div><span class="chev">›</span></div></div>`:''}
  <h2>Toutes les séances</h2>${S.map((x,k)=>`<div class="card tap row sp" onclick="go('preview',${k})"><div><b>${esc(x.n)}</b>${k===i?' <span class="tag y">suivante</span>':''}<div class="mut">${esc(x.d)} · ~${estMin(x)} min</div></div><span class="chev">›</span></div>`).join('')}`};
 };
@@ -249,7 +253,7 @@ V.me=()=>{
  <div class="card"><b>Séances visées par semaine</b><div class="row" style="margin-top:10px">${[4,5,6].map(n=>`<button class="chip ${st.goal===n?'on':''}" onclick="st.goal=${n};save();render()">${n}</button>`).join('')}</div></div>
  <div class="card"><b>Mes données</b><div class="mut" style="margin:4px 0 10px">Elles sont stockées uniquement sur ce téléphone. Exporte de temps en temps pour ne rien perdre.</div>
  <button class="btn full" onclick="exp()">Exporter (fichier)</button><div style="height:8px"></div><label class="btn full ghost">Importer un fichier<input type="file" accept=".json,application/json" style="display:none" onchange="imp(this)"></label></div>
- <p class="mut sm" style="text-align:center">Muscu v3</p>`};
+ <p class="mut sm" style="text-align:center">Muscu v4</p>`};
 };
 function addW(){const kg=parseFloat($('#wkg').value.replace(',','.')),bf=parseFloat($('#wbf').value.replace(',','.'));if(!kg)return toast('Entre ton poids');st.weights.push({d:today(),kg,bf:isNaN(bf)?null:bf});save();render();toast('Mesure ajoutée')}
 function exp(){const b=new Blob([JSON.stringify(st)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='muscu-'+today()+'.json';a.click()}
@@ -287,9 +291,9 @@ function render(nav){
  document.querySelectorAll('svg.fig').forEach(s=>renderFig(s,0));
  if(nav)window.scrollTo(0,0);
  if(restOn)tick();
+ if(c.v==='bsess'&&typeof bPaint==='function')bPaint();
 }
 addEventListener('scroll',()=>$('#top').classList.toggle('sc',scrollY>4),{passive:true});
 setInterval(()=>{const e=$('#elapsed');if(e&&st.cur)e.textContent=fmt((Date.now()-st.cur.t0)/1000)},1000);
-render();
-if(st.cur)wake(true);
+addEventListener('DOMContentLoaded',()=>{render();if(st.cur)wake(true)});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});

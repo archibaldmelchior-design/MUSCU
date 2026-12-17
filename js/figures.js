@@ -34,6 +34,31 @@ const SIDE={
  abWheel:{a:{hip:[60,134],t:62,th:-90,sh:180,ua:-80,fa:-80},b:{hip:[80,142],t:15,th:-127,sh:180,ua:-25,fa:-25}},
  bike:{a:{hip:[90,108],t:70,f:[112,158],kb:1,leg2:[112,130],kb2:1,h:[138,84],hb:-1},b:{hip:[90,108],t:70,f:[112,130],kb:1,leg2:[112,158],kb2:1,h:[138,84],hb:-1}},
 };
+
+/* Boxe : garde orthodoxe vue de profil (bras avant = proche, bras arrière = loin) */
+const BG={hip:[100,100],t:86,f:[122,172],kb:1,leg2:[80,172],kb2:1,ua:-55,fa:105,ua2:-65,fa2:110};
+const bx=(o)=>({...BG,...o});
+Object.assign(SIDE,{
+ bGuard:{a:bx({}),b:bx({hip:[100,104]})},
+ bStep:{a:bx({hip:[94,100],f:[116,172],leg2:[74,172]}),b:bx({hip:[112,100],f:[134,172],leg2:[92,172]})},
+ bJab:{a:bx({}),b:bx({t:82,ua:2,fa:2})},
+ bCross:{a:bx({}),b:bx({hip:[104,100],t:76,ua2:0,fa2:0})},
+ bHook:{a:bx({}),b:bx({t:80,ua:12,fa:175})},
+ bHook2:{a:bx({}),b:bx({t:78,hip:[103,100],ua2:12,fa2:175})},
+ bUpper:{a:bx({}),b:bx({hip:[100,108],ua:-35,fa:78})},
+ bUpper2:{a:bx({}),b:bx({hip:[102,108],ua2:-35,fa2:78})},
+ bBody:{a:bx({}),b:bx({hip:[104,114],t:70,ua2:-12,fa2:-10})},
+ bLow:{a:bx({}),b:bx({t:100,leg2:[150,132],kb2:-1})},
+ bMid:{a:bx({}),b:bx({t:104,leg2:[166,98],kb2:-1})},
+ bTeep:{a:bx({}),b:bx({t:102,f:[160,104],kb:1})},
+ bKnee:{a:bx({}),b:bx({t:98,leg2:[120,142],kb2:1,ua:-25,fa:-60,ua2:-30,fa2:-60})},
+ bSlip:{a:bx({}),b:bx({hip:[104,104],t:68})},
+ bRoll:{a:bx({}),b:bx({hip:[96,120],t:66})},
+ bParry:{a:bx({}),b:bx({ua2:-45,fa2:60})},
+ bCheck:{a:bx({}),b:bx({f:[126,136],kb:1})},
+ bPull:{a:bx({}),b:bx({hip:[92,100],t:100,f:[116,172],leg2:[72,172]})},
+ bBalance:{a:bx({f:[122,172]}),b:bx({f:[112,140],kb:1,t:90})},
+});
 /* Vue de face : a = écartement du bras (0 = le long du corps, 90 = horizontal, 180 = en haut), e = angle de l'avant-bras par rapport au bras, oy = décalage vertical */
 const FRONT={
  latRaise:{a:{a:12,e:0,oy:0},b:{a:88,e:8,oy:0}},
@@ -54,7 +79,8 @@ function sidePts(p){
  if(p.h||p.hr){const t=p.h||[sh[0]+p.hr[0],sh[1]+p.hr[1]];elb=ik(sh,t,L.ua,L.fa,p.hb);hand=P(elb,Math.atan2(elb[1]-t[1],t[0]-elb[0])*180/Math.PI,L.fa)}
  else{const off=p.rel?p.t-90:0;elb=P(sh,p.ua+off,L.ua);hand=P(elb,p.fa+off,L.fa)}
  let knee2,ank2;if(p.leg2){knee2=ik(hip,p.leg2,L.th,L.sh,p.kb2);ank2=p.leg2}
- return{hip,sh,head,knee,ank,toe,elb,hand,knee2,ank2};
+ let elb2,hand2;if(p.ua2!=null){elb2=P(sh,p.ua2,L.ua);hand2=P(elb2,p.fa2,L.fa)}
+ return{hip,sh,head,knee,ank,toe,elb,hand,knee2,ank2,elb2,hand2};
 }
 const ln=(a,b,w,c)=>`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
 const ci=(p,r,f,s)=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${r}" fill="${f}"${s?` stroke="${s}" stroke-width="2"`:''}/>`;
@@ -63,6 +89,7 @@ function propSide(pr,q,pat){
  let s='';const h=q.hand;
  if(pr==='db'||pr==='goblet')s+=ln([h[0]-7,h[1]],[h[0]+7,h[1]],3,EQ)+ci([h[0]-7,h[1]],5,ACC)+ci([h[0]+7,h[1]],5,ACC);
  if(pr==='handle')s+=ci(h,4,ACC);
+ if(pr==='gloves')s+=ci(h,7,ACC);
  if(pr==='barBack'||pr==='barHip'){const c=pr==='barBack'?[q.sh[0]-2,q.sh[1]+3]:[q.hip[0],q.hip[1]-8];s+=ci(c,15,'none',ACC)+ci(c,3,ACC)}
  if(pr==='cableHi')s+=ln([150,4],h,1.5,ACC)+ci([150,4],4,EQ);
  if(pr==='cableLo')s+=ln(pat==='ohTriceps'?[30,166]:[150,166],h,1.5,ACC)+ci(pat==='ohTriceps'?[30,166]:[150,166],4,EQ);
@@ -90,7 +117,8 @@ function env(pat){
 function drawSide(pat,k,prop){
  const d=SIDE[pat],p=mix(d.a,d.b,k),q=sidePts(p);
  let s=`<line x1="0" y1="${G+1}" x2="200" y2="${G+1}" stroke="#2a313b" stroke-width="2"/>`+env(pat);
- if(q.knee2)s+=ln(q.hip,q.knee2,7,FAR)+ln(q.knee2,q.ank2,6,FAR);
+ if(q.knee2)s+=ln(q.hip,q.knee2,7,FAR)+ln(q.knee2,q.ank2,6,FAR)+ln(q.ank2,[q.ank2[0]+10,q.ank2[1]],4,FAR);
+ if(q.elb2)s+=ln(q.sh,q.elb2,6,FAR)+ln(q.elb2,q.hand2,5,FAR)+(prop==='gloves'?ci(q.hand2,6.5,'#8e1424'):'');
  s+=ln(q.hip,q.knee,8,BODY)+ln(q.knee,q.ank,7,BODY)+ln(q.ank,q.toe,5,BODY);
  s+=ln(q.hip,q.sh,10,BODY)+ci(q.head,L.head,BODY);
  s+=ln(q.sh,q.elb,9,'#1b2027')+ln(q.elb,q.hand,8,'#1b2027')+ln(q.sh,q.elb,6,BODY)+ln(q.elb,q.hand,5,BODY);
@@ -117,7 +145,7 @@ function drawFront(pat,k,prop){
 }
 function figSVG(exId,cls){return `<svg class="fig ${cls||''}" viewBox="0 0 200 180" data-ex="${exId}"></svg>`}
 function renderFig(svg,k){
- const e=EX[svg.dataset.ex];if(!e)return;
+ const e=EX[svg.dataset.ex]||(typeof TECH!=='undefined'&&TECH[svg.dataset.ex]);if(!e)return;
  svg.innerHTML=FRONT[e.p]?drawFront(e.p,k,e.prop):SIDE[e.p]?drawSide(e.p,k,e.prop):'';
 }
 let figT0=performance.now();
