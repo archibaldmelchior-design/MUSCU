@@ -139,7 +139,7 @@ V.home=()=>{
  const seg=`<div class="seg"><button class="${st.mode!=='boxe'?'on':''}" onclick="st.mode='muscu';save();render()">Muscu</button><button class="${st.mode==='boxe'?'on':''}" onclick="st.mode='boxe';save();render()">Boxe</button></div>`;
  const bban=typeof BR!=='undefined'&&BR?`<div class="card hero tap" onclick="go('bsess')"><div class="row sp"><div><div class="tag y">Boxe en cours</div><h3 style="margin:6px 0 2px">${esc(BR.free?'Minuteur':BS[BR.si].n)}</h3></div><span class="btn acc s">Reprendre</span></div></div>`:'';
  const head=`<div class="big">${hello} ${st.mode==='boxe'?'🥊':'👊'}</div><div class="sub">${new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</div>${seg}${bban}`;
- if(st.mode==='boxe')return{title:'',body:head+V.boxe()};
+ if(st.mode==='boxe')return{title:'',body:`<div class="bxtop"><div class="logo">LE RING<small>boxe · jardin</small></div>${seg}</div>${bban}`+V.boxe()};
  return{title:'',body:head+`
  ${st.cur?`<div class="card hero tap" onclick="go('session')"><div class="row sp"><div><div class="tag y">En cours</div><h3 style="margin:6px 0 2px">${esc(S[st.cur.si].n)}</h3><div class="mut">Commencée il y a ${Math.round((Date.now()-st.cur.t0)/60000)} min</div></div><span class="btn acc s">Reprendre</span></div></div>`:''}
  <div class="card ${st.cur?'':'hero'} tap" onclick="go('preview',${i})">
@@ -282,11 +282,12 @@ function sheet(h){$('#sheet').innerHTML='<div class="grab"></div>'+h;$('#modal')
 function closeModal(){$('#modal').classList.remove('on')}
 const icon=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
 function render(nav){
+ const bxm=st.mode==='boxe';document.body.classList.toggle('bx-mode',bxm);figTheme(bxm);document.querySelector('meta[name=theme-color]').content=bxm?'#0c0a07':'#07070a';
  const c=cur(),r=V[c.v](c.a);
  $('#top').innerHTML=`${stack.length>1?`<button class="back" onclick="back()"><svg width="12" height="20" viewBox="0 0 12 20"><path d="M10 2 2 10l8 8" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Retour</button>`:''}<h1>${stack.length===1||c.v==='session'?esc(r.title):''}</h1>${r.right||''}`;
  $('#app').innerHTML=r.body;
  const root=stack[0].v;
- $('#nav').innerHTML=TABS.map(([k,l,d])=>`<button class="${root===k?'on':''}" onclick="tab('${k}')">${icon(d)}${l}</button>`).join('');
+ $('#nav').innerHTML=(bxm&&typeof BTABS!=='undefined'?BTABS:TABS).map(([k,l,d])=>`<button class="${root===k?'on':''}" onclick="tab('${k}')">${icon(d)}${l}</button>`).join('');
  drawCharts();
  document.querySelectorAll('svg.fig').forEach(s=>renderFig(s,0));
  if(nav)window.scrollTo(0,0);

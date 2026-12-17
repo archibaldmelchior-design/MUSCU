@@ -83,7 +83,7 @@ function bTick(){
 }
 function bPaint(){
  const el=$('#bx');if(!el||!BR)return;const p=BR.ph[BR.pi],r=BR.paused?BR.left:Math.max(0,(BR.end-Date.now())/1000);
- el.className='bx '+p.k+(BR.paused?' paused':'');$('#bxP').textContent=p.txt;$('#bxS').textContent=p.sub;
+ el.className='bx '+p.k+(BR.paused?' paused':'')+(p.k==='round'&&r<=10?' hot':'');$('#bxP').textContent=p.txt;$('#bxS').textContent=p.sub;
  if(BR.lastPi!==BR.pi){BR.lastPi=BR.pi;document.querySelectorAll('.phs i').forEach((x,k)=>{x.classList.toggle('past',k<BR.pi);x.classList.toggle('now',k===BR.pi)})}
  $('#bxT').textContent=fmt(Math.ceil(r));
  $('#bxR').style.width=(100*(1-r/p.dur))+'%';
@@ -103,20 +103,53 @@ function freeStart(){const R=+$('#fr').value||3,D=+$('#fd').value||3,P=+$('#fp')
  const i=BS.length-1;bStart(i);BS.splice(i,1);BR.si=0;BR.free=1}
 
 /* ===== Vues boxe ===== */
+/* ===== Tes 4 piliers ===== */
+const PIL={att:'Attaque',def:'Défense',agi:'Agilité',equ:'Équilibre'};
+const PW={fond:{att:1,agi:1,equ:1,def:0.5},combos:{att:3,agi:0.5},def:{def:3,agi:1},jambes:{att:2,equ:2},agil:{agi:3,equ:2},duo:{def:2,att:1,agi:1},free:{att:1,agi:0.5}};
+function pilXP(){const x={att:0,def:0,agi:0,equ:0};(st.blog||[]).forEach(l=>{const w=PW[l.si>=0&&BS[l.si]?BS[l.si].id:'free']||{};for(const k in w)x[k]+=w[k]*(l.rounds||0)});return x}
+const pLvl=xp=>1+Math.floor(Math.sqrt(xp/10)),pNext=L=>10*L*L,pBase=L=>10*(L-1)*(L-1);
+const RANKS=[[0,'Recrue'],[20,'Apprenti'],[60,'Amateur'],[150,'Compétiteur'],[300,'Combattant'],[600,'Champion']];
+function rank(){const r=(st.blog||[]).reduce((a,l)=>a+(l.rounds||0),0);let i=0;RANKS.forEach((x,k)=>{if(r>=x[0])i=k});return{r,name:RANKS[i][1],next:RANKS[i+1],i}}
+function weakest(){const x=pilXP();return Object.keys(PIL).sort((a,b)=>x[a]-x[b])[0]}
+function recommend(){const w=weakest(),last=(st.blog||[]).slice(-1)[0];let best=0,bv=-1;BS.forEach((s,i)=>{if(s.tmp)return;let v=(PW[s.id][w]||0)-(last&&last.si===i?5:0)-(s.duo?0.5:0);if(v>bv){bv=v;best=i}});return best}
+function radar(x,size){const L={};let mx=3;for(const k in PIL){L[k]=pLvl(x[k])+Math.min(.99,(x[k]-pBase(pLvl(x[k])))/(pNext(pLvl(x[k]))-pBase(pLvl(x[k]))));mx=Math.max(mx,Math.ceil(L[k]))}
+ const c=100,R=72,ax={att:-90,agi:0,def:90,equ:180},pt=(k,v)=>[c+R*v/mx*Math.cos(ax[k]*Math.PI/180),c+R*v/mx*Math.sin(ax[k]*Math.PI/180)];
+ const ring=f=>Object.keys(ax).map(k=>pt(k,mx*f).join(',')).join(' ');
+ return`<svg viewBox="-34 -6 268 212" style="width:${size||'100%'};display:block;margin:auto">${[.25,.5,.75,1].map(f=>`<polygon points="${ring(f)}" fill="none" stroke="#3a3122" stroke-width="1"/>`).join('')}
+ ${Object.keys(ax).map(k=>`<line x1="100" y1="100" x2="${pt(k,mx)[0]}" y2="${pt(k,mx)[1]}" stroke="#3a3122"/>`).join('')}
+ <polygon points="${Object.keys(ax).map(k=>pt(k,Math.max(.35,L[k])).join(',')).join(' ')}" fill="rgba(224,177,74,.28)" stroke="#e0b14a" stroke-width="2.5" style="filter:drop-shadow(0 0 6px rgba(224,177,74,.7))"/>
+ ${Object.keys(ax).map(k=>{const p=pt(k,mx*1.22);return`<text x="${p[0]}" y="${p[1]+4}" text-anchor="middle" font-family="Anton,Oswald,sans-serif" font-size="11" letter-spacing="1" fill="#f5ecd9">${PIL[k].toUpperCase()}</text>`}).join('')}</svg>`}
+const QUOTES=['La défense gagne les combats.','Les jambes d’abord, les poings ensuite.','Chaque round compte.','Reste calme, reste en garde.','Le travail bat le talent.','Bouge la tête, toujours.'];
+const BTABS=[['home','Ring','M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z'],['btechs','Techniques','M7 4h7a4 4 0 0 1 4 4v3a3 3 0 0 1-3 3H7zM7 14v6h8v-6M7 4v10'],['bfree','Minuteur','M12 22a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 10v4l2 2M10 2h4'],['bfiche','Fiche','M4 4h16v16H4zM8 9h8M8 13h8M8 17h5']];
+
+/* ===== Ring (accueil boxe) ===== */
 V.boxe=()=>{
- const i=st.bnext||0,s=BS[i],bl=st.blog||[],ws=weekStart(Date.now()),wk=bl.filter(l=>l.t0>=ws).length;
- return`<div class="card hero">
-  <div class="mut sm">PROCHAINE SÉANCE · ${LVL[bLevel()].toUpperCase()}</div><div class="htitle">${esc(s.n)}</div><div class="mut">${esc(s.d)} · ${esc(s.lieu)}</div>
-  <div class="row" style="margin:12px 0;gap:6px">${[...new Set(s.r.flatMap(r=>pool(r[1],bLevel()).flat()))].filter(t=>TECH[t].cat!=='Déplacement').slice(0,4).map(t=>`<svg class="fig" viewBox="0 0 200 180" data-ex="${t}" style="width:25%;height:62px;background:#0b0b0faa;border-radius:10px"></svg>`).join('')}</div>
-  <div class="mut sm">${s.r.length} rounds · ~${bMin(s)} min</div>
-  <div class="row" style="margin-top:10px"><button class="btn ghost" style="flex:1" onclick="go('bprev',${i})">Aperçu</button><button class="btn acc" style="flex:2" onclick="bStart(${i})">▶ Go</button></div></div>
- <div class="kpis"><div class="kpi"><b>${wk}</b><span>cette semaine</span></div><div class="kpi"><b>${bl.length}</b><span>séances</span></div><div class="kpi"><b>${bl.reduce((a,l)=>a+l.rounds,0)}</b><span>rounds</span></div></div>
- <div class="card tap row sp" onclick="go('btechs')"><div><b>Techniques</b><div class="mut sm">${Object.keys(TECH).length} techniques animées : poings, pieds, défense, appuis</div></div><span class="chev">›</span></div>
- <div class="card tap row sp" onclick="go('bfree')"><div><b>Minuteur libre</b><div class="mut sm">Tes rounds, avec ou sans combos annoncés</div></div><span class="chev">›</span></div>
- <h2>Toutes les séances</h2>${BS.map((x,k)=>`<div class="card tap row sp" onclick="go('bprev',${k})"><div><b>${esc(x.n)}</b>${k===i?' <span class="tag y">suivante</span>':''}<div class="mut sm">${esc(x.d)} · ${esc(x.lieu)} · ~${bMin(x)} min</div></div><span class="chev">›</span></div>`).join('')}
- <div class="card"><b>Conseils</b><div class="mut sm" style="margin-top:4px">2 à 3 séances par semaine, de préférence pas la veille de ta séance jambes. Bande tes mains sous les gants. Achète un protège-dents avant tout travail à deux.</div>
- <div class="row sp" style="margin-top:10px"><span>Annonce vocale des combos</span><button class="chip ${st.voice===false?'':'on'}" onclick="st.voice=st.voice===false;save();render()">${st.voice===false?'Off':'On'}</button></div></div>`;
+ const i=recommend(),s=BS[i],bl=st.blog||[],ws=weekStart(Date.now()),wk=bl.filter(l=>l.t0>=ws).length,w=weakest(),rk=rank(),x=pilXP();
+ const q=QUOTES[new Date().getDate()%QUOTES.length];
+ return`<div class="poster">
+  <div class="pk">Ce soir · au jardin</div>
+  <div class="pvs"><span>${esc(st.fname||'Toi')}</span><em>vs</em><span>${PIL[w]}</span></div>
+  <div class="ptitle">${esc(s.n)}</div>
+  <div class="psub">${esc(s.d)} · ${s.r.length} rounds · ~${bMin(s)} min</div>
+  <div class="pwhy">Ton point faible du moment : <b>${PIL[w].toLowerCase()}</b>. Cette séance le travaille en priorité.</div>
+  <div class="row" style="margin-top:14px"><button class="btn ghost" style="flex:1" onclick="go('bprev',${i})">Le programme</button><button class="btn acc" style="flex:2" onclick="bStart(${i})">▶ Au combat</button></div>
+ </div>
+ <div class="fcard tap" onclick="tab('bfiche')"><div class="row sp"><div><div class="pk">Rang</div><div class="rk">${rk.name}</div><div class="mut sm">${rk.next?`${rk.next[0]-rk.r} rounds avant ${rk.next[1]}`:'Rang maximal'}</div></div><div style="width:130px">${radar(x)}</div></div>
+  <div class="pills4">${Object.keys(PIL).map(k=>`<div><b>${pLvl(x[k])}</b><span>${PIL[k]}</span></div>`).join('')}</div></div>
+ <div class="quote">« ${q} »</div>
+ <div class="kpis"><div class="kpi"><b>${wk}</b><span>cette semaine</span></div><div class="kpi"><b>${rk.r}</b><span>rounds</span></div><div class="kpi"><b>${bl.reduce((a,l)=>a+l.min,0)}</b><span>minutes</span></div></div>
+ <h2>Choisir ton combat</h2>${BS.map((y,k)=>`<div class="card tap row sp" onclick="go('bprev',${k})"><div style="flex:1"><b>${esc(y.n)}</b>${k===i?' <span class="tag y">recommandé</span>':''}<div class="mut sm">${esc(y.d)} · ${esc(y.lieu)}</div>
+  <div class="pw">${Object.entries(PW[y.id]).filter(([,v])=>v>=1).map(([p,v])=>`<span>${PIL[p]} ${'●'.repeat(Math.round(v))}</span>`).join('')}</div></div><span class="chev">›</span></div>`).join('')}`;
 };
+V.bfiche=()=>{const x=pilXP(),rk=rank(),bl=st.blog||[];
+ return{title:'Fiche',body:`<div class="fcard big2"><div class="pk">Fiche du combattant</div><div class="rk" onclick="rename()" style="font-size:40px">${esc(st.fname||'Toi')} ✎</div><div class="mut">${rk.name} · ${bl.length} séance${bl.length>1?'s':''} · ${rk.r} rounds</div>
+ ${radar(x,'86%')}</div>
+ ${Object.keys(PIL).map(k=>{const L=pLvl(x[k]),p=(x[k]-pBase(L))/(pNext(L)-pBase(L));return`<div class="card"><div class="row sp"><b>${PIL[k]}</b><span class="lv">Niv. ${L}</span></div><div class="gold"><i style="width:${Math.round(p*100)}%"></i></div><div class="mut sm" style="margin-top:6px">${{att:'Combos au sac, jambes, rounds libres.',def:'Esquives, rouler, parades, travail à deux.',agi:'Appuis, pivots, sorties d’angle.',equ:'Kicks, genoux, équilibre sur une jambe.'}[k]}</div></div>`}).join('')}
+ <div class="card"><b>Échelle des rangs</b>${RANKS.map(([n,r],k)=>`<div class="row sp" style="margin-top:6px;${k===rk.i?'color:var(--acc)':k<rk.i?'':'opacity:.5'}"><span>${k<rk.i?'✓ ':k===rk.i?'▶ ':''}${r}</span><span class="mut sm">${n} rounds</span></div>`).join('')}</div>
+ <h2>Combats passés</h2>${bl.map((l,k)=>[l,k]).reverse().map(([l])=>`<div class="card row sp"><div><b>${esc(l.si>=0&&BS[l.si]?BS[l.si].n:'Minuteur libre')}</b><div class="mut sm">${fdate(l.t0)} · ${l.min} min</div></div><span class="lv">${l.rounds} R</span></div>`).join('')||'<div class="empty">Ton premier combat t’attend.</div>'}
+ <div class="card"><div class="row sp"><span>Annonce vocale des combos</span><button class="chip ${st.voice===false?'':'on'}" onclick="st.voice=st.voice===false;save();render()">${st.voice===false?'Off':'On'}</button></div>
+ <div class="mut sm" style="margin-top:8px">2 à 3 séances par semaine, pas la veille de ta séance jambes. Bande tes mains sous les gants. Protège-dents obligatoire à deux.</div></div>`}};
+function rename(){sheet(`<h3>Ton nom de combattant</h3><input id="fn" class="inp" value="${esc(st.fname||'')}" placeholder="Toi"><div style="height:10px"></div><button class="btn acc full" onclick="st.fname=$('#fn').value.trim().slice(0,18);save();closeModal();render()">OK</button>`)}
 V.bprev=(i)=>{const s=BS[i],lv=bLevel();
  return{title:s.n,body:`<div class="big">${esc(s.n)}</div><div class="sub">${esc(s.d)} · ${esc(s.lieu)} · ~${bMin(s)} min</div>
  ${s.duo?'<div class="card hero"><b>Avec ton ami</b><div class="mut">Gants et protège-tibias pour les deux, protège-dents obligatoire. Tout à 30 % de puissance : on travaille le timing, pas la force.</div></div>':''}
@@ -136,8 +169,9 @@ V.bsess=()=>{
  <p class="mut sm" style="text-align:center;margin:10px 20px">Garde le téléphone posé face à toi, son activé. Le gong ouvre et ferme chaque round, le clap annonce les 10 dernières secondes.</p>`};
 };
 V.bdone=(i)=>{const l=(st.blog||[])[i];if(!l)return V.home();
- return{title:'Séance terminée',body:`<div class="big">Bien boxé 🥊</div><div class="sub">${esc(BS[l.si]?BS[l.si].n:'Minuteur libre')} · ${fdate(l.t0)}</div>
+ return{title:'Séance terminée',body:`<div class="big">Combat terminé</div><div class="sub">${esc(BS[l.si]?BS[l.si].n:'Minuteur libre')} · ${fdate(l.t0)}</div>
  <div class="kpis"><div class="kpi"><b>${l.min}</b><span>minutes</span></div><div class="kpi"><b>${l.rounds}</b><span>rounds</span></div><div class="kpi"><b>${st.blog.length}</b><span>séances boxe</span></div></div>
+ <div class="card"><b>Piliers travaillés</b><div class="pw" style="margin-top:6px">${Object.entries(PW[l.si>=0&&BS[l.si]?BS[l.si].id:'free']).map(([p,v])=>`<span>${PIL[p]} +${Math.round(v*l.rounds)} xp</span>`).join('')}</div><div class="mut sm" style="margin-top:6px">Rang : ${rank().name}</div></div>
  <div class="card"><b>${LVL[bLevel()]}</b><div class="mut sm">${bLevel()<3?`Encore ${(bLevel()===1?8:20)-st.blog.length} séance(s) pour débloquer de nouveaux combos.`:'Tous les combos sont débloqués.'}</div></div>
  <div style="padding:12px"><button class="btn acc full" onclick="tab('home')">Retour</button></div>`}};
 let tcat='Tout';

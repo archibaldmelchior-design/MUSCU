@@ -84,7 +84,8 @@ function sidePts(p){
 }
 const ln=(a,b,w,c)=>`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
 const ci=(p,r,f,s)=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${r}" fill="${f}"${s?` stroke="${s}" stroke-width="2"`:''}/>`;
-const BODY='#f4f4f6',FAR='#7d8794',EQ='#4a4a58',ACC='#ff1f3d';
+let BODY='#f4f4f6',FAR='#7d8794',EQ='#4a4a58',ACC='#ff1f3d',GLOVE2='#8e1424';
+function figTheme(b){if(b){BODY='#f5ecd9';FAR='#8c7c62';EQ='#4d4232';ACC='#c8161e';GLOVE2='#6e0f14'}else{BODY='#f4f4f6';FAR='#7d8794';EQ='#4a4a58';ACC='#ff1f3d';GLOVE2='#8e1424'}}
 function propSide(pr,q,pat){
  let s='';const h=q.hand;
  if(pr==='db'||pr==='goblet')s+=ln([h[0]-7,h[1]],[h[0]+7,h[1]],3,EQ)+ci([h[0]-7,h[1]],5,ACC)+ci([h[0]+7,h[1]],5,ACC);
@@ -118,7 +119,7 @@ function drawSide(pat,k,prop){
  const d=SIDE[pat],p=mix(d.a,d.b,k),q=sidePts(p);
  let s=`<line x1="0" y1="${G+1}" x2="200" y2="${G+1}" stroke="#2a313b" stroke-width="2"/>`+env(pat);
  if(q.knee2)s+=ln(q.hip,q.knee2,7,FAR)+ln(q.knee2,q.ank2,6,FAR)+ln(q.ank2,[q.ank2[0]+10,q.ank2[1]],4,FAR);
- if(q.elb2)s+=ln(q.sh,q.elb2,6,FAR)+ln(q.elb2,q.hand2,5,FAR)+(prop==='gloves'?ci(q.hand2,6.5,'#8e1424'):'');
+ if(q.elb2)s+=ln(q.sh,q.elb2,6,FAR)+ln(q.elb2,q.hand2,5,FAR)+(prop==='gloves'?ci(q.hand2,6.5,GLOVE2):'');
  s+=ln(q.hip,q.knee,8,BODY)+ln(q.knee,q.ank,7,BODY)+ln(q.ank,q.toe,5,BODY);
  s+=ln(q.hip,q.sh,10,BODY)+ci(q.head,L.head,BODY);
  s+=ln(q.sh,q.elb,9,'#1b2027')+ln(q.elb,q.hand,8,'#1b2027')+ln(q.sh,q.elb,6,BODY)+ln(q.elb,q.hand,5,BODY);
