@@ -58,7 +58,7 @@ function sidePts(p){
 }
 const ln=(a,b,w,c)=>`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
 const ci=(p,r,f,s)=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${r}" fill="${f}"${s?` stroke="${s}" stroke-width="2"`:''}/>`;
-const BODY='#e9edf2',FAR='#7d8794',EQ='#5b6573',ACC='#ffcc00';
+const BODY='#f4f4f6',FAR='#7d8794',EQ='#4a4a58',ACC='#ff1f3d';
 function propSide(pr,q,pat){
  let s='';const h=q.hand;
  if(pr==='db'||pr==='goblet')s+=ln([h[0]-7,h[1]],[h[0]+7,h[1]],3,EQ)+ci([h[0]-7,h[1]],5,ACC)+ci([h[0]+7,h[1]],5,ACC);
@@ -135,6 +135,6 @@ const MBACK={trapezes:[[100,58,18,10]],delt_p:[[70,54,9,8],[130,54,9,8]],dos:[[8
  lombaires:[[100,104,10,8]],fessiers:[[90,124,11,10],[110,124,11,10]],ischios:[[89,152,9,20],[111,152,9,20]],mollets:[[88,190,7,14],[112,190,7,14]],avbras:[[60,104,5,13],[140,104,5,13]]};
 function bodyOutline(){return `<circle cx="100" cy="24" r="12" fill="#232a33"/><path d="M76 44h48l12 10 6 60h-10l-6-46-2 48 4 64-2 40h-12l-4-50-2 50h-12l-4-40 4-64-2-48-6 46h-10l6-60z" fill="#232a33"/>`}
 function muscleMap(m,s){
- const draw=(map)=>Object.entries(map).map(([k,list])=>list.map(([x,y,rx,ry])=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${m.includes(k)?ACC:s.includes(k)?'#8a6f00':'#323b47'}"/>`).join('')).join('');
+ const draw=(map)=>Object.entries(map).map(([k,list])=>list.map(([x,y,rx,ry])=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${m.includes(k)?ACC:s.includes(k)?'#6e1020':'#323b47'}"/>`).join('')).join('');
  return `<div class="mmap"><svg viewBox="40 0 120 230">${bodyOutline()}${draw(MFRONT)}</svg><svg viewBox="40 0 120 230">${bodyOutline()}${draw(MBACK)}</svg></div>`;
 }
